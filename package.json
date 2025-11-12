@@ -1,0 +1,28 @@
+{
+  "name": "fswd-notioniq",
+  "version": "1.1.0",
+  "description": "Notion IQ - notes to quizzes with ChatGPT",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "health": "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(console.log).catch(console.error)\""
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "connect-mongo": "^5.1.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "mammoth": "^1.11.0",
+    "mongoose": "^8.19.2",
+    "multer": "^1.4.5-lts.1",
+    "node-fetch": "^3.3.2",
+    "openai": "^4.104.0",
+    "pdf-parse": "^1.1.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Notion - Notion IQ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .notes-layout{display:flex;gap:2rem;max-width:1200px;margin:0 auto;padding:2rem}
+    .notes-main{flex:2}
+    .important-points{flex:1;background:rgba(10,5,20,.5);padding:2rem;border-radius:12px;border:1px solid rgba(158,0,255,.3);height:fit-content;position:sticky;top:100px;display:none}
+    .important-points.visible{display:block}
+    .important-points h3{color:#fff;margin-bottom:1rem;font-size:1.5rem}
+    .important-points ul{list-style:none;padding:0}
+    .important-points li{color:#e0e0e0;margin:1rem 0;padding-left:1.5rem;position:relative;line-height:1.6}
+    .important-points li:before{content:"•";color:rgb(158,0,255);position:absolute;left:0;font-size:1.5rem}
+    .point-number{color:#9E00FF;font-weight:600;margin-right:.5rem}
+    .loading{display:inline-block;width:20px;height:20px;border:3px solid rgba(158,0,255,.3);border-radius:50%;border-top-color:#9E00FF;animation:spin 1s ease-in-out infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .ai-badge{display:inline-block;background:linear-gradient(90deg,#9E00FF,#BF6FFF);padding:.3rem .8rem;border-radius:20px;font-size:.8rem;margin-left:.5rem;color:#fff;font-weight:600}
+  </style>
+</head>
+<body>
+<header>
+  <nav>
+    <div class="logo">Notion IQ</div>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="about.html">About</a></li>
+      <li><a href="Notion.html" class="active">Notion</a></li>
+      <li><a href="signin.html">Sign In</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <div class="notes-layout">
+    <div class="notes-main">
+      <div class="signin-page-wrapper">
+        <div class="content-box reveal-on-scroll visible">
+          <h2>Create Your Notes <span class="ai-badge"> ChatGPT </span></h2>
+
+          <div id="quiz-container" class="quiz-content">
+            <div id="file-upload-section">
+              <p>Upload your notes or paste text to generate AI-powered insights and quizzes</p>
+              <textarea id="notes-input" placeholder="Paste your notes here..." class="quiz-textarea"></textarea>
+
+              <input type="file" id="file-upload" accept=".txt,.docx,.pdf" class="file-input">
+              <button id="extract-file" class="cta-button">Extract Text</button>
+
+              <button id="analyze-notes" class="cta-button">
+                <span id="analyze-text">Analyze with AI</span>
+                <span id="analyze-loading" class="loading" style="display:none;"></span>
+              </button>
+              <button id="generate-quiz" class="cta-button" style="display:none;">
+                <span id="quiz-text">Generate Quiz</span>
+                <span id="quiz-loading" class="loading" style="display:none;"></span>
+              </button>
+            </div>
+          </div>
+
+          <a href="index.html" class="back-link">&larr; Back to Home</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="important-points" id="important-points-section">
+      <h3>📝 AI-Extracted Key Points</h3>
+      <ul id="important-points-list">
+        <li>Key concepts will appear here after AI analysis...</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<script>
+  const API_BASE = 'http://127.0.0.1:3000';
+
+  const notesInput = document.getElementById('notes-input');
+  const fileUpload = document.getElementById('file-upload');
+  const extractBtn = document.getElementById('extract-file');
+  const analyzeBtn = document.getElementById('analyze-notes');
+  const generateQuizBtn = document.getElementById('generate-quiz');
+  const importantPointsSection = document.getElementById('important-points-section');
+  const importantPointsList = document.getElementById('important-points-list');
+  const analyzeText = document.getElementById('analyze-text');
+  const analyzeLoading = document.getElementById('analyze-loading');
+  const quizText = document.getElementById('quiz-text');
+  const quizLoading = document.getElementById('quiz-loading');
+
+  extractBtn.addEventListener('click', async () => {
+    const file = fileUpload.files[0];
+    if (!file) return alert('Choose a .txt, .docx, or .pdf file first.');
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      extractBtn.disabled = true;
+      extractBtn.textContent = 'Extracting...';
+      const res = await fetch(`${API_BASE}/api/extract-text`, {
+        method: 'POST',
+        credentials: 'include',
+        body: form
+      });
+      const data = await res.json();
+      if (data.success) {
+        notesInput.value = data.text;
+      } else {
+        alert(data.message || 'Failed to extract text');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error. Make sure the server is running!');
+    } finally {
+      extractBtn.disabled = false;
+      extractBtn.textContent = 'Extract Text';
+    }
+  });
+
+  analyzeBtn.addEventListener('click', async () => {
+    const notesText = notesInput.value.trim();
+    if (notesText.length < 50) return alert('Please enter at least 50 characters to analyze.');
+
+    analyzeText.style.display = 'none';
+    analyzeLoading.style.display = 'inline-block';
+    analyzeBtn.disabled = true;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ notes: notesText })
+      });
+      const data = await res.json();
+      if (data.success) {
+        importantPointsList.innerHTML = '';
+        data.points.forEach((p, i) => {
+          const li = document.createElement('li');
+          li.innerHTML = `<span class="point-number">${i + 1}.</span>${p}`;
+          importantPointsList.appendChild(li);
+        });
+        importantPointsSection.classList.add('visible');
+        generateQuizBtn.style.display = 'inline-block';
+        analyzeBtn.textContent = '🔄 Re-analyze with AI';
+        sessionStorage.setItem('quizNotes', notesText);
+      } else {
+        alert(data.message || 'Failed to analyze notes');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error. Make sure the server is running!');
+    } finally {
+      analyzeText.style.display = 'inline-block';
+      analyzeLoading.style.display = 'none';
+      analyzeBtn.disabled = false;
+    }
+  });
+
+  generateQuizBtn.addEventListener('click', async () => {
+    const notesText = notesInput.value.trim();
+    quizText.style.display = 'none';
+    quizLoading.style.display = 'inline-block';
+    generateQuizBtn.disabled = true;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/generate-quiz`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ notes: notesText })
+      });
+      const data = await res.json();
+      if (data.success) {
+        sessionStorage.setItem('aiQuizQuestions', JSON.stringify(data.questions));
+        window.location.href = 'quiz.html';
+      } else {
+        alert(data.message || 'Failed to generate quiz');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Network error. Make sure the server is running!');
+    } finally {
+      quizText.style.display = 'inline-block';
+      quizLoading.style.display = 'none';
+      generateQuizBtn.disabled = false;
+    }
+  });
+</script>
+<script src="script.js" defer></script>
+</body>
+</html>

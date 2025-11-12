@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In - Notion IQ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="signin-page-wrapper">
+    <div class="content-box reveal-on-scroll visible">
+      <h2>Sign In to Notion IQ</h2>
+      <div id="message" style="display:none;padding:1rem;margin-bottom:1rem;border-radius:8px;"></div>
+
+      <form id="signin-form" class="signin-form">
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit" class="cta-button">Sign In</button>
+      </form>
+
+      <p class="signin-footer">Don't have an account? <a href="signup.html">Sign Up</a></p>
+      <a href="index.html" class="back-link">&larr; Back to Home</a>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:3000';
+    const form = document.getElementById('signin-form');
+    const messageDiv = document.getElementById('message');
+
+    function showMessage(message, isError = false) {
+      messageDiv.textContent = message;
+      messageDiv.style.display = 'block';
+      messageDiv.style.background = isError ? 'rgba(255, 0, 0, 0.2)' : 'rgba(0, 255, 0, 0.2)';
+      messageDiv.style.border = isError ? '1px solid rgba(255, 0, 0, 0.5)' : '1px solid rgba(0, 255, 0, 0.5)';
+      messageDiv.style.color = '#fff';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/signin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showMessage('Sign in successful! Redirecting...');
+          setTimeout(() => { window.location.href = 'Notion.html'; }, 1200);
+        } else {
+          showMessage(data.message, true);
+        }
+      } catch (err) {
+        showMessage('Network error. Please try again.', true);
+      }
+    });
+  </script>
+  <script src="script.js" defer></script>
+</body>
+</html>
